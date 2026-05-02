@@ -26,6 +26,11 @@ export const listBoardsSchema = z.object({
   projectId: optionalIntIdSchema
 });
 
+export const createBoardSchema = z.object({
+  name: z.string().min(1),
+  projectId: intIdSchema
+});
+
 export const listBoardColumnsSchema = z.object({
   boardId: optionalIntIdSchema
 });
@@ -49,6 +54,7 @@ export const createTaskSchema = z
     projectId: intIdSchema,
     title: z.string().min(1),
     description: z.string().nullable().optional(),
+    boardId: optionalIntIdSchema,
     boardColumnId: optionalIntIdSchema,
     assignees: z.array(z.string().min(1)).default([]),
     type: taskTypeSchema.default("action"),
@@ -99,6 +105,20 @@ export const moveTaskColumnSchema = z.object({
   boardColumnId: intIdSchema
 });
 
+export const moveTaskBoardSchema = z.object({
+  id: intIdSchema,
+  boardId: intIdSchema
+});
+
+export const moveTaskProjectSchema = z.object({
+  id: intIdSchema,
+  fromProjectId: intIdSchema,
+  toProjectId: intIdSchema,
+  boardColumnId: optionalIntIdSchema,
+  after: optionalIntIdSchema,
+  before: optionalIntIdSchema
+});
+
 export const taskAssigneesSchema = z.object({
   id: intIdSchema,
   assignees: z.array(z.string().min(1)).min(1)
@@ -106,10 +126,13 @@ export const taskAssigneesSchema = z.object({
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type ListBoardsInput = z.infer<typeof listBoardsSchema>;
+export type CreateBoardInput = z.infer<typeof createBoardSchema>;
 export type ListBoardColumnsInput = z.infer<typeof listBoardColumnsSchema>;
 export type ListTasksInput = z.infer<typeof listTasksSchema>;
 export type GetTaskInput = z.infer<typeof getTaskSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type MoveTaskColumnInput = z.infer<typeof moveTaskColumnSchema>;
+export type MoveTaskBoardInput = z.infer<typeof moveTaskBoardSchema>;
+export type MoveTaskProjectInput = z.infer<typeof moveTaskProjectSchema>;
 export type TaskAssigneesInput = z.infer<typeof taskAssigneesSchema>;

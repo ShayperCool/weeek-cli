@@ -3,13 +3,16 @@ import { Command, Option } from "commander";
 import { z } from "zod";
 import { WeeekApiError, WeeekClient } from "./client.js";
 import {
+  createBoardSchema,
   createProjectSchema,
   createTaskSchema,
   getTaskSchema,
   listBoardColumnsSchema,
   listBoardsSchema,
   listTasksSchema,
+  moveTaskBoardSchema,
   moveTaskColumnSchema,
+  moveTaskProjectSchema,
   taskAssigneesSchema,
   updateTaskSchema
 } from "./schemas.js";
@@ -59,9 +62,9 @@ export function createCli() {
     .description("List workspace members")
     .action(async () => run(program, (client) => client.listMembers()));
 
-  program
-    .command("boards")
-    .description("Manage project boards")
+  const boards = program.command("boards").description("Manage project boards");
+
+  boards
     .command("list")
     .description("List boards")
     .option("--project-id <id>", "Project ID", parseInteger)
@@ -70,6 +73,22 @@ export function createCli() {
         client.listBoards(
           listBoardsSchema.parse({
             projectId: options.projectId
+          })
+        )
+      )
+    );
+
+  boards
+    .command("create")
+    .description("Create a board in a project")
+    .requiredOption("--project-id <id>", "Project ID", parseInteger)
+    .requiredOption("--name <name>", "Board name")
+    .action(async (options) =>
+      run(program, (client) =>
+        client.createBoard(
+          createBoardSchema.parse({
+            projectId: options.projectId,
+            name: options.name
           })
         )
       )
@@ -127,11 +146,20 @@ export function createCli() {
     );
 
   tasks
+    .command("delete")
+    .description("Delete a task")
+    .requiredOption("--id <id>", "Task ID", parseInteger)
+    .action(async (options) =>
+      run(program, (client) => client.deleteTask(getTaskSchema.parse({ id: options.id }).id))
+    );
+
+  tasks
     .command("create")
     .description("Create a task in a project")
     .requiredOption("--project-id <id>", "Project ID", parseInteger)
     .requiredOption("--title <title>", "Task title")
     .option("--description <description>", "Task description")
+    .option("--board-id <id>", "Board ID", parseInteger)
     .option("--column-id <id>", "Board column ID", parseInteger)
     .option("--assignee <uuid>", "Assignee UUID. Can be repeated.", collectValues, [])
     .option("--due-date <date>", "Due date in YYYY-MM-DD")
@@ -145,6 +173,7 @@ export function createCli() {
             projectId: options.projectId,
             title: options.title,
             description: options.description,
+            boardId: options.boardId,
             boardColumnId: options.columnId,
             assignees: options.assignee,
             dueDate: options.dueDate,
@@ -199,6 +228,46 @@ export function createCli() {
           moveTaskColumnSchema.parse({
             id: options.id,
             boardColumnId: options.columnId
+          })
+        )
+      )
+    );
+
+  tasks
+    .command("move-board")
+    .description("Add or move a task to a project board")
+    .requiredOption("--id <id>", "Task ID", parseInteger)
+    .requiredOption("--board-id <id>", "Target board ID", parseInteger)
+    .action(async (options) =>
+      run(program, (client) =>
+        client.moveTaskBoard(
+          moveTaskBoardSchema.parse({
+            id: options.id,
+            boardId: options.boardId
+          })
+        )
+      )
+    );
+
+  tasks
+    .command("move-project")
+    .description("Move a task from one project to another")
+    .requiredOption("--id <id>", "Task ID", parseInteger)
+    .requiredOption("--from-project-id <id>", "Source project ID", parseInteger)
+    .requiredOption("--to-project-id <id>", "Target project ID", parseInteger)
+    .option("--column-id <id>", "Target board column ID", parseInteger)
+    .option("--after <task-id>", "Place after task ID in target project/column", parseInteger)
+    .option("--before <task-id>", "Place before task ID in target project/column", parseInteger)
+    .action(async (options) =>
+      run(program, (client) =>
+        client.moveTaskProject(
+          moveTaskProjectSchema.parse({
+            id: options.id,
+            fromProjectId: options.fromProjectId,
+            toProjectId: options.toProjectId,
+            boardColumnId: options.columnId,
+            after: options.after,
+            before: options.before
           })
         )
       )

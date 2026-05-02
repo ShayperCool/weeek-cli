@@ -1,10 +1,13 @@
 import type {
+  CreateBoardInput,
   CreateProjectInput,
   CreateTaskInput,
   ListBoardColumnsInput,
   ListBoardsInput,
   ListTasksInput,
+  MoveTaskBoardInput,
   MoveTaskColumnInput,
+  MoveTaskProjectInput,
   TaskAssigneesInput,
   UpdateTaskInput
 } from "./schemas.js";
@@ -72,6 +75,15 @@ export class WeeekClient {
     return this.request("GET", "/tm/boards", { query: { projectId: input.projectId } });
   }
 
+  createBoard(input: CreateBoardInput): Promise<unknown> {
+    return this.request("POST", "/tm/boards", {
+      body: {
+        name: input.name,
+        projectId: input.projectId
+      }
+    });
+  }
+
   listBoardColumns(input: ListBoardColumnsInput): Promise<unknown> {
     return this.request("GET", "/tm/board-columns", { query: { boardId: input.boardId } });
   }
@@ -94,6 +106,10 @@ export class WeeekClient {
     return this.request("GET", `/tm/tasks/${id}`);
   }
 
+  deleteTask(id: number): Promise<unknown> {
+    return this.request("DELETE", `/tm/tasks/${id}`);
+  }
+
   async createTask(input: CreateTaskInput): Promise<unknown> {
     const body = {
       title: input.title,
@@ -114,6 +130,14 @@ export class WeeekClient {
     const created = await this.request("POST", "/tm/tasks", { body });
     const taskId = extractTaskId(created);
 
+    if (taskId !== undefined && input.boardId !== undefined) {
+      await this.moveTaskBoard({ id: taskId, boardId: input.boardId });
+    }
+
+    if (taskId !== undefined && input.boardColumnId !== undefined) {
+      await this.moveTaskColumn({ id: taskId, boardColumnId: input.boardColumnId });
+    }
+
     if (taskId !== undefined && input.assignees.length > 0) {
       await this.addTaskAssignees({ id: taskId, assignees: input.assignees });
     }
@@ -131,6 +155,36 @@ export class WeeekClient {
   moveTaskColumn(input: MoveTaskColumnInput): Promise<unknown> {
     return this.request("POST", `/tm/tasks/${input.id}/board-column`, {
       body: { boardColumnId: input.boardColumnId }
+    });
+  }
+
+  async moveTaskProject(input: MoveTaskProjectInput): Promise<unknown> {
+    const added = await this.request("POST", `/tm/tasks/${input.id}/locations`, {
+      body: stripUndefined({
+        projectId: input.toProjectId,
+        boardColumnId: input.boardColumnId ?? null,
+        after: input.after,
+        before: input.before
+      })
+    });
+
+    const removed =
+      input.fromProjectId === input.toProjectId
+        ? null
+        : await this.request("DELETE", `/tm/tasks/${input.id}/locations`, {
+            body: { projectId: input.fromProjectId }
+          });
+
+    return {
+      success: true,
+      added,
+      removed
+    };
+  }
+
+  moveTaskBoard(input: MoveTaskBoardInput): Promise<unknown> {
+    return this.request("POST", `/tm/tasks/${input.id}/board`, {
+      body: { boardId: input.boardId }
     });
   }
 

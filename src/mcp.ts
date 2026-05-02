@@ -4,13 +4,16 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { WeeekClient } from "./client.js";
 import {
+  createBoardSchema,
   createProjectSchema,
   createTaskSchema,
   getTaskSchema,
   listBoardColumnsSchema,
   listBoardsSchema,
   listTasksSchema,
+  moveTaskBoardSchema,
   moveTaskColumnSchema,
+  moveTaskProjectSchema,
   taskAssigneesSchema,
   updateTaskSchema
 } from "./schemas.js";
@@ -62,6 +65,16 @@ export function createMcpServer() {
   );
 
   server.registerTool(
+    "weeek_create_board",
+    {
+      title: "Create Weeek board",
+      description: "Create a new board in a Weeek project.",
+      inputSchema: createBoardSchema
+    },
+    async (input) => toolResult(await client().createBoard(createBoardSchema.parse(input)))
+  );
+
+  server.registerTool(
     "weeek_list_board_columns",
     {
       title: "List Weeek board columns",
@@ -95,6 +108,19 @@ export function createMcpServer() {
   );
 
   server.registerTool(
+    "weeek_delete_task",
+    {
+      title: "Delete Weeek task",
+      description: "Delete one Weeek task by ID.",
+      inputSchema: getTaskSchema
+    },
+    async (input) => {
+      const parsed = getTaskSchema.parse(input);
+      return toolResult(await client().deleteTask(parsed.id));
+    }
+  );
+
+  server.registerTool(
     "weeek_create_task",
     {
       title: "Create Weeek task",
@@ -122,6 +148,26 @@ export function createMcpServer() {
       inputSchema: moveTaskColumnSchema
     },
     async (input) => toolResult(await client().moveTaskColumn(moveTaskColumnSchema.parse(input)))
+  );
+
+  server.registerTool(
+    "weeek_move_task_board",
+    {
+      title: "Move Weeek task board",
+      description: "Add or move a task to a project board.",
+      inputSchema: moveTaskBoardSchema
+    },
+    async (input) => toolResult(await client().moveTaskBoard(moveTaskBoardSchema.parse(input)))
+  );
+
+  server.registerTool(
+    "weeek_move_task_project",
+    {
+      title: "Move Weeek task project",
+      description: "Move a task from one project to another. Optionally place it in a target board column.",
+      inputSchema: moveTaskProjectSchema
+    },
+    async (input) => toolResult(await client().moveTaskProject(moveTaskProjectSchema.parse(input)))
   );
 
   server.registerTool(
