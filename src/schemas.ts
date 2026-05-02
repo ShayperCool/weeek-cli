@@ -52,6 +52,27 @@ export const getTaskSchema = z.object({
 export const createTaskSchema = z
   .object({
     projectId: intIdSchema,
+    parentId: optionalIntIdSchema,
+    title: z.string().min(1),
+    description: z.string().nullable().optional(),
+    boardId: optionalIntIdSchema,
+    boardColumnId: optionalIntIdSchema,
+    assignees: z.array(z.string().min(1)).default([]),
+    type: taskTypeSchema.default("action"),
+    priority: prioritySchema.nullable().optional(),
+    dueDate: dateSchema.optional(),
+    dueDateTime: isoDateTimeSchema.optional(),
+    customFields: z.record(z.string(), z.unknown()).optional()
+  })
+  .refine((value) => !(value.dueDate && value.dueDateTime), {
+    message: "dueDate cannot be combined with dueDateTime",
+    path: ["dueDateTime"]
+  });
+
+export const createSubtaskSchema = z
+  .object({
+    parentId: intIdSchema,
+    projectId: optionalIntIdSchema,
     title: z.string().min(1),
     description: z.string().nullable().optional(),
     boardId: optionalIntIdSchema,
@@ -131,6 +152,7 @@ export type ListBoardColumnsInput = z.infer<typeof listBoardColumnsSchema>;
 export type ListTasksInput = z.infer<typeof listTasksSchema>;
 export type GetTaskInput = z.infer<typeof getTaskSchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+export type CreateSubtaskInput = z.infer<typeof createSubtaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type MoveTaskColumnInput = z.infer<typeof moveTaskColumnSchema>;
 export type MoveTaskBoardInput = z.infer<typeof moveTaskBoardSchema>;

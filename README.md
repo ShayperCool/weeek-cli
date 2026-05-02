@@ -23,6 +23,7 @@ bun run weeek boards create --project-id 123 --name "Sprint board"
 bun run weeek columns list --board-id 456
 bun run weeek tasks list --project-id 123 --pretty
 bun run weeek tasks create --project-id 123 --board-id 456 --column-id 789 --title "Ship feature" --description "Details" --assignee user-uuid --due-date 2026-05-10
+bun run weeek tasks subtask-create --parent-id 789 --title "Write tests"
 bun run weeek tasks update --id 789 --title "Updated title" --description "Updated details"
 bun run weeek tasks delete --id 789
 bun run weeek tasks move --id 789 --column-id 457

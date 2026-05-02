@@ -1,6 +1,7 @@
 import type {
   CreateBoardInput,
   CreateProjectInput,
+  CreateSubtaskInput,
   CreateTaskInput,
   ListBoardColumnsInput,
   ListBoardsInput,
@@ -114,6 +115,7 @@ export class WeeekClient {
     const body = {
       title: input.title,
       description: input.description ?? null,
+      ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
       locations: [
         {
           projectId: input.projectId,
@@ -143,6 +145,33 @@ export class WeeekClient {
     }
 
     return created;
+  }
+
+  async createSubtask(input: CreateSubtaskInput): Promise<unknown> {
+    const parentLocation =
+      input.projectId === undefined || input.boardColumnId === undefined
+        ? extractTaskLocation(await this.getTask(input.parentId))
+        : {};
+
+    const projectId = input.projectId ?? parentLocation.projectId;
+    if (projectId === undefined) {
+      throw new Error("Cannot infer subtask projectId from parent task. Pass projectId explicitly.");
+    }
+
+    return this.createTask({
+      parentId: input.parentId,
+      projectId,
+      title: input.title,
+      description: input.description,
+      boardId: input.boardId,
+      boardColumnId: input.boardColumnId ?? parentLocation.boardColumnId,
+      assignees: input.assignees,
+      type: input.type,
+      priority: input.priority,
+      dueDate: input.dueDate,
+      dueDateTime: input.dueDateTime,
+      customFields: input.customFields
+    });
   }
 
   updateTask(input: UpdateTaskInput): Promise<unknown> {
@@ -265,4 +294,31 @@ function extractTaskId(payload: unknown): number | undefined {
   }
 
   return undefined;
+}
+
+function extractTaskLocation(payload: unknown): { projectId?: number; boardColumnId?: number } {
+  if (!payload || typeof payload !== "object") return {};
+  const record = payload as Record<string, unknown>;
+  const task = record.task && typeof record.task === "object" ? (record.task as Record<string, unknown>) : record;
+
+  const directProjectId = task.projectId;
+  const directBoardColumnId = task.boardColumnId;
+  if (typeof directProjectId === "number") {
+    return {
+      projectId: directProjectId,
+      boardColumnId: typeof directBoardColumnId === "number" ? directBoardColumnId : undefined
+    };
+  }
+
+  const locations = task.locations;
+  if (!Array.isArray(locations)) return {};
+  const firstLocation = locations.find((location) => {
+    return location && typeof location === "object" && typeof (location as Record<string, unknown>).projectId === "number";
+  }) as Record<string, unknown> | undefined;
+
+  if (!firstLocation) return {};
+  return {
+    projectId: firstLocation.projectId as number,
+    boardColumnId: typeof firstLocation.boardColumnId === "number" ? firstLocation.boardColumnId : undefined
+  };
 }

@@ -5,6 +5,7 @@ import { WeeekApiError, WeeekClient } from "./client.js";
 import {
   createBoardSchema,
   createProjectSchema,
+  createSubtaskSchema,
   createTaskSchema,
   getTaskSchema,
   listBoardColumnsSchema,
@@ -170,6 +171,40 @@ export function createCli() {
       run(program, (client) =>
         client.createTask(
           createTaskSchema.parse({
+            projectId: options.projectId,
+            title: options.title,
+            description: options.description,
+            boardId: options.boardId,
+            boardColumnId: options.columnId,
+            assignees: options.assignee,
+            dueDate: options.dueDate,
+            dueDateTime: options.dueDatetime,
+            type: options.type,
+            priority: options.priority
+          })
+        )
+      )
+    );
+
+  tasks
+    .command("subtask-create")
+    .description("Create a subtask under an existing task")
+    .requiredOption("--parent-id <id>", "Parent task ID", parseInteger)
+    .requiredOption("--title <title>", "Subtask title")
+    .option("--project-id <id>", "Project ID. Defaults to parent task project.", parseInteger)
+    .option("--description <description>", "Subtask description")
+    .option("--board-id <id>", "Board ID", parseInteger)
+    .option("--column-id <id>", "Board column ID. Defaults to parent task column when available.", parseInteger)
+    .option("--assignee <uuid>", "Assignee UUID. Can be repeated.", collectValues, [])
+    .option("--due-date <date>", "Due date in YYYY-MM-DD")
+    .option("--due-datetime <datetime>", "Due datetime in ISO 8601")
+    .option("--type <type>", "Task type: action, meet, call", "action")
+    .option("--priority <priority>", "Priority: 0, 1, 2, 3", parseNullableInteger)
+    .action(async (options) =>
+      run(program, (client) =>
+        client.createSubtask(
+          createSubtaskSchema.parse({
+            parentId: options.parentId,
             projectId: options.projectId,
             title: options.title,
             description: options.description,

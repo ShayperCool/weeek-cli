@@ -111,6 +111,64 @@ describe("WeeekClient", () => {
     });
   });
 
+  test("creates subtask using parent task project when projectId is omitted", async () => {
+    const requests: Array<{ url: string; method?: string; body: unknown }> = [];
+    const client = new WeeekClient({
+      token: "test-token",
+      fetchImpl: async (request, init) => {
+        requests.push({
+          url: String(request),
+          method: init?.method,
+          body: init?.body ? JSON.parse(String(init.body)) : undefined
+        });
+
+        if (init?.method === "GET") {
+          return jsonResponse({
+            task: {
+              id: 42,
+              projectId: 7,
+              boardColumnId: 8
+            }
+          });
+        }
+
+        return jsonResponse({ task: { id: 43 } });
+      }
+    });
+
+    await client.createSubtask({
+      parentId: 42,
+      title: "Write tests",
+      assignees: [],
+      type: "action"
+    });
+
+    expect(requests[0]).toEqual({
+      url: "https://api.weeek.net/public/v1/tm/tasks/42",
+      method: "GET",
+      body: undefined
+    });
+    expect(requests[1]).toEqual({
+      url: "https://api.weeek.net/public/v1/tm/tasks",
+      method: "POST",
+      body: {
+        title: "Write tests",
+        description: null,
+        parentId: 42,
+        locations: [{ projectId: 7, boardColumnId: 8 }],
+        type: "action",
+        priority: null
+      }
+    });
+    expect(requests[2]).toEqual({
+      url: "https://api.weeek.net/public/v1/tm/tasks/43/board-column",
+      method: "POST",
+      body: {
+        boardColumnId: 8
+      }
+    });
+  });
+
   test("maps update task input including description", async () => {
     const requests: Array<{ url: string; body: unknown }> = [];
     const client = new WeeekClient({

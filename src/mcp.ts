@@ -6,6 +6,7 @@ import { WeeekClient } from "./client.js";
 import {
   createBoardSchema,
   createProjectSchema,
+  createSubtaskSchema,
   createTaskSchema,
   getTaskSchema,
   listBoardColumnsSchema,
@@ -128,6 +129,16 @@ export function createMcpServer() {
       inputSchema: createTaskSchema
     },
     async (input) => toolResult(await client().createTask(createTaskSchema.parse(input)))
+  );
+
+  server.registerTool(
+    "weeek_create_subtask",
+    {
+      title: "Create Weeek subtask",
+      description: "Create a subtask under an existing task. If projectId is omitted, it is inferred from the parent task.",
+      inputSchema: createSubtaskSchema
+    },
+    async (input) => toolResult(await client().createSubtask(createSubtaskSchema.parse(input)))
   );
 
   server.registerTool(

@@ -121,6 +121,63 @@ describe("CLI", () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  test("maps subtask-create args to parent task payload", async () => {
+    const requests: Array<{ url: string; method?: string; body: unknown }> = [];
+
+    globalThis.fetch = (async (request: URL | RequestInfo, init?: RequestInit) => {
+      requests.push({
+        url: String(request),
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : undefined
+      });
+
+      return new Response(JSON.stringify({ task: { id: 100 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }) as unknown as typeof fetch;
+    console.log = () => undefined;
+
+    await createCli().parseAsync(
+      [
+        "--token",
+        "test-token",
+        "tasks",
+        "subtask-create",
+        "--parent-id",
+        "99",
+        "--project-id",
+        "7",
+        "--title",
+        "Write tests",
+        "--column-id",
+        "8"
+      ],
+      { from: "user" }
+    );
+
+    expect(requests[0]).toEqual({
+      url: "https://api.weeek.net/public/v1/tm/tasks",
+      method: "POST",
+      body: {
+        title: "Write tests",
+        description: null,
+        parentId: 99,
+        locations: [{ projectId: 7, boardColumnId: 8 }],
+        type: "action",
+        priority: null
+      }
+    });
+    expect(requests[1]).toEqual({
+      url: "https://api.weeek.net/public/v1/tm/tasks/100/board-column",
+      method: "POST",
+      body: {
+        boardColumnId: 8
+      }
+    });
+    expect(process.exitCode).toBeUndefined();
+  });
+
   test("maps task delete args to DELETE request", async () => {
     const requests: Array<{ url: string; method?: string }> = [];
 
